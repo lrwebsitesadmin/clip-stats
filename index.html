@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Clip Stats">
+<meta name="theme-color" content="#000000">
+<title>Clip Stats</title>
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<style>
+:root{--ink:#fff;--dim:#a1a1a6;--line:#2c2c2e;--up:#30d158;--bad:#ff9f0a;--bar:#48484a;color-scheme:dark}
+*{box-sizing:border-box;margin:0}
+html{background:#000;-webkit-text-size-adjust:100%}
+body{background:#000;color:var(--ink);font:17px/1.35 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;font-variant-numeric:tabular-nums;-webkit-tap-highlight-color:transparent;overscroll-behavior-y:none}
+a,button{color:inherit;font:inherit;text-decoration:none;background:none;border:0;padding:0;touch-action:manipulation}
+:focus-visible{outline:2px solid #fff;outline-offset:3px;border-radius:6px}
+header{position:sticky;top:0;z-index:2;background:#000;padding:env(safe-area-inset-top) 20px 0}
+header div{max-width:560px;margin:auto;height:52px;display:flex;align-items:center;gap:14px}
+header b{font-size:20px;flex:1}
+#state{color:var(--dim);font-size:15px;display:flex;align-items:center;gap:7px}
+#state i{width:8px;height:8px;border-radius:50%;background:var(--up)}
+#state.off i{background:var(--bad)}
+#lang{color:var(--dim);font-size:15px;min-width:44px;height:44px;text-align:right}
+main{max-width:560px;margin:auto;padding:8px 20px calc(96px + env(safe-area-inset-bottom))}
+.big{font-size:52px;line-height:1.05;font-weight:700;letter-spacing:-.025em}
+em{font-style:normal}
+.sub{color:var(--dim)}
+.up{color:var(--up)}
+.now{font-size:22px;font-weight:600;margin-top:8px}
+.now span{font-size:17px;font-weight:400;color:var(--dim);margin-left:8px}
+.three{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:26px}
+.three b{display:block;font-size:26px;line-height:1.2;letter-spacing:-.015em}
+.three span{display:block;font-size:15px}
+h2{font-size:20px;margin:36px 0 6px;display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+h2 span{font-size:15px;font-weight:400;color:var(--dim)}
+.row{display:flex;align-items:center;gap:12px;min-height:54px;padding:9px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border:0}
+.row>:first-child{flex:1;min-width:0}
+.row b{font-weight:600}
+main>h2:first-child{margin-top:8px}
+.more{font-size:15px;color:var(--dim);margin-top:4px}
+.row small{display:block;font-size:15px;color:var(--dim)}
+.row small.up{color:var(--up)}
+.row small.low{color:var(--bad)}
+.row .r{text-align:right;flex:none}
+.cut{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.go{width:8px;height:14px;flex:none}
+.bars{display:flex;align-items:flex-end;gap:4px;height:124px;margin-top:10px}
+.bars button{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;gap:6px;min-width:0}
+.bars i{display:block;background:var(--bar);border-radius:3px 3px 0 0}
+.bars .on i{background:#fff}
+.bars small{font-size:12px;line-height:1;color:var(--dim);text-align:center}
+.bars .on small{color:#fff}
+.goal{margin-top:16px}
+.goal div{display:flex;justify-content:space-between;gap:12px}
+.goal i{display:block;height:6px;border-radius:3px;background:var(--line);margin-top:8px;overflow:hidden}
+.goal i::after{content:"";display:block;height:100%;width:var(--w);min-width:6px;border-radius:3px;background:#fff}
+h1{font-size:22px;line-height:1.25;margin-bottom:14px}
+.low{color:var(--bad)}
+.two{grid-template-columns:1fr 1fr}
+.kind{display:grid;grid-template-columns:156px 1fr 48px;align-items:center;gap:10px;min-height:38px}
+.kind i{height:10px;border-radius:3px;background:linear-gradient(#fff,#fff) 0/var(--w) 100% no-repeat}
+.kind b{text-align:right;font-weight:600}
+.curve{display:block;width:100%;height:auto;margin-top:10px;overflow:visible}
+.curve path{fill:none;stroke-width:1.5;stroke-linejoin:round}
+.ends{display:flex;justify-content:space-between;font-size:13px;margin-top:6px}
+#back{height:44px;font-size:17px;font-weight:600}
+.btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:52px;border-radius:14px;font-weight:600;background:#fff;color:#000;margin-top:16px}
+.btn.b{background:#1c1c1e;color:#fff}
+.btn:active,.row:active{opacity:.6}
+.warn{color:var(--bad);margin-bottom:14px}
+.note{font-size:15px;color:var(--dim);text-align:center;margin-top:10px}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:2;background:#000;border-top:1px solid var(--line);padding:0 8px env(safe-area-inset-bottom)}
+nav div{max-width:560px;margin:auto;display:flex}
+nav a{flex:auto;padding:0 2px;height:56px;display:flex;align-items:center;justify-content:center;font-size:15px;color:var(--dim)}
+nav a[aria-current]{color:#fff;font-weight:700}
+.new{animation:new 1.6s}
+@keyframes new{from{color:var(--up)}}
+@media(prefers-reduced-motion:reduce){.new{animation:none}}
+</style>
+</head>
+<body>
+<header><div><b id="name"></b><span id="state"><i></i><span></span></span><button id="lang"></button></div></header>
+<main id="page"></main>
+<nav><div id="tabs"></div></nav>
+<script type="application/json" id="data">{}</script>
+<script>
+"use strict";
+const W = {
+  en: {all: "All", views: "views", today: "today", normal: "x a normal day", hour: "Last hour", subs: "Subs", likes: "Likes", channels: "Channels", subsS: "subs",
+    days: "Views per day", none: "no numbers yet", hot: "Hot right now", hotS: "last hour", steps: "Next steps", you: "You", machine: "Claude", ask: "Open in Claude", askCh: "Ask Claude about this channel",
+    fans: "followers", fansT: "Followers", videos: "Videos", tiktok: "Open on TikTok", coming: "Coming up", out: "Posted", checked: "Views read on", few: "Only {} of {} new Shorts shown", shown: "New Shorts shown", since: "since", and: "and", reach: "at this pace", noNet: "No connection, numbers from", days7: "Last 7 days", record: "Best day", lasts: "days", streamers: "Best streamers", streamersS: "typical views", need: "Needs {} a day, now {}", eta: "About {} at this pace", tiktokEmpty: "TikTok has nothing scheduled", soon: "coming up", copied: "Prompt copied. Paste it in the chat.", money: "Money", earned: "earned from deals", writeTo: "Write to these", writeS: "best first", yourDeals: "Your deals", order: "The order", writtenN: "Written to", dealsN: "Deals on", foundN: "To write to", goalM: "Goal", perMonth: "Dollars a month", streamsV: "views a video", shortsV: "Their Shorts get", noShorts: "They have no Shorts", write: "Write the email", writeA: "Write again", noMail: "Find their contact", attach: "Attach the clip: iCloud Drive, folder Clips for streamers.", free1: "free clip ready", wrote: "I wrote to them", wants: "They want the free clip", dealOn: "Deal on: start clipping", paidB: "They paid", offB: "Not interested", stateN: {new: "New", sent: "Written", again: "Written twice", sample: "Free clip in the making", on: "Deal on", paid: "Paid"}, readyC: "Clips ready", where: "New clips land in iCloud Drive, in the folder Clips for streamers.", how: "Tap a name, send the email. When they say yes, tap Deal on and the Mac makes the clips by itself.", sending: "Sending to the Mac", toWrite: "people to write to", remind: "no answer in 4 days", machineT: "Machine", running: "Running", making: "Making clips now", ready: "Clips ready", next: "Next upload", posted: "Posted in 24 h", asleep: "Mac asleep, numbers from", macOnly: "No details for this Short here. Open the app on the Mac.", noKey: "Paste your full app link here once",
+    goals: "Goal: ad money", claude: "Claude is signed out: no new clips", works: "What works in stories", worksS: "over 5K views", wow: "surprise", asks: "opens on a question", combo: ["Surprise + question", "Surprise only", "Question only", "Neither"], tests: "Tests running", testsS: "with / without, 100 each", testN: {host: "Vault comments", question_open: "Opens on a question"}, goalS: "Subs", goalV: "Engaged views, 90 days", tube: "Open on YouTube", newest: "Newest Shorts", best: "Best Shorts", ago: "ago", fresh: "just now",
+    battery: "Charger is unplugged: no new clips", limit: "Claude limit reached: no new clips", stock: "Clips are running low", upload: "Uploads have stopped", youtube: "YouTube isn't answering", signin: "A channel is signed out",
+    brain: "Brain", onStories: "On the new stories", yes: "Works", early: "Too early to say", chance: "Up next", chanceS: "chance of a hit", kinds: ["Dares", "Arguments", "Pranks", "Reveals, secrets", "Fails, accidents", "Skill, wins", "Reactions", "Stories told", "Jokes, roasts", "Meeting someone", "Money", "Other"], takes: "What becomes a hit", hitIs: "hit = 3x normal",
+    why: {history: "strong streamer", size: "huge stream", bigger: "bigger than usual", stranger: "clear to anyone", open: "open ending", clash: "no arguing", star: "world star"}, proof: "Does it work?", top: "Its best picks", low: "Its worst picks", tested: "Tested on", learned: "Learned from", shortsS: "Shorts", hits: "hits",
+    stayed: "Engaged", watched: "Watched", usual: "typical", curve: "Who's still watching", left: "Where people left", leftNone: "No bad moment", more: "more left than usual", quiet: "no talking", wait: "Viewer data arrives after 2 to 3 days.", load: "Loading", back: "Back", tubeS: "Watch on YouTube"},
+  fi: {all: "Kaikki", views: "näyttöä", today: "tänään", normal: "x normipäivä", hour: "Viime tunti", subs: "Tilaajat", likes: "Tykkäykset", channels: "Kanavat", subsS: "tilaajaa",
+    days: "Näytöt per päivä", none: "ei lukuja vielä", hot: "Kuumimmat nyt", hotS: "viime tunti", steps: "Seuraavaksi", you: "Sä", machine: "Claude", ask: "Avaa Claudessa", askCh: "Kysy Claudelta tästä kanavasta",
+    fans: "seuraajaa", fansT: "Seuraajat", videos: "Videot", tiktok: "Avaa TikTokissa", coming: "Tulossa", out: "Julkaistu", checked: "Näytöt katsottu", few: "Vain {}/{} uutta Shortsia näytetty", shown: "Uusia Shortseja näytetty", since: "sitten", and: "ja", reach: "tällä vauhdilla", noNet: "Ei nettiä, luvut klo", days7: "Viimeiset 7 päivää", record: "Paras päivä", lasts: "päivää", streamers: "Parhaat striimerit", streamersS: "tavalliset näytöt", need: "Pitäis olla {} päivässä, nyt {}", eta: "Noin {} tällä vauhdilla", tiktokEmpty: "TikTokissa ei oo mitään ajastettuna", soon: "tulossa", copied: "Prompti kopioitu. Liitä se chattiin.", money: "Raha", earned: "tienattu diileistä", writeTo: "Kirjoita näille", writeS: "paras ensin", yourDeals: "Sun diilit", order: "Tilaus", writtenN: "Kirjoitettu", dealsN: "Diilejä", foundN: "Kirjoittamatta", goalM: "Tavoite", perMonth: "Dollaria kuussa", streamsV: "näyttöä per video", shortsV: "Niiden Shortsit saa", noShorts: "Niillä ei oo Shortseja", write: "Kirjoita sähköposti", writeA: "Kirjoita uudestaan", noMail: "Etsi yhteystieto", attach: "Liitä klippi mukaan: iCloud Drive, kansio Clips for streamers.", free1: "ilmainen klippi valmiina", wrote: "Kirjoitin niille", wants: "Ne haluu ilmaisen klipin", dealOn: "Diili päälle: ala klippaa", paidB: "Ne makso", offB: "Ei kiinnosta", stateN: {new: "Uusi", sent: "Kirjoitettu", again: "Kirjoitettu kahdesti", sample: "Ilmainen klippi tekeillä", on: "Diili päällä", paid: "Maksettu"}, readyC: "Klippejä valmiina", where: "Uudet klipit tulee iCloud Driveen, kansioon Clips for streamers.", how: "Napauta nimeä ja lähetä sähköposti. Kun ne sanoo joo, paina Diili päälle, niin Mac tekee klipit itse.", sending: "Lähetetään Macille", toWrite: "odottaa viestiä", remind: "ei vastausta 4 päivään", machineT: "Kone", running: "Käynnissä", making: "Tekee klippejä nyt", ready: "Klippejä valmiina", next: "Seuraava lataus", posted: "Ladattu 24 h", asleep: "Mac nukkuu, luvut klo", macOnly: "Tästä Shortsista ei oo tietoja täällä. Avaa appi Macilla.", noKey: "Liitä appin koko linkki tähän kerran",
+    goals: "Tavoite: mainosraha", claude: "Claude on kirjautunut ulos: ei uusia klippejä", works: "Mikä toimii tarinoissa", worksS: "yli 5K näyttöä", wow: "yllätys", asks: "alkaa kysymyksellä", combo: ["Yllätys + kysymys", "Vain yllätys", "Vain kysymys", "Ei kumpaakaan"], tests: "Käynnissä olevat testit", testsS: "kanssa / ilman, 100 kumpaakin", testN: {host: "Vaultin kommentit", question_open: "Alkaa kysymyksellä"}, goalS: "Tilaajat", goalV: "Aidot näytöt, 90 pv", tube: "Avaa YouTubessa", newest: "Uusimmat Shortsit", best: "Parhaat Shortsit", ago: "sitten", fresh: "just nyt",
+    battery: "Laturi irti: ei uusia klippejä", limit: "Clauden raja täynnä: ei uusia klippejä", stock: "Klipit loppumassa", upload: "Lataukset pysähtyneet", youtube: "YouTube ei vastaa", signin: "Yksi kanava on kirjautunut ulos",
+    brain: "Aivot", onStories: "Uusissa tarinoissa", yes: "Toimii", early: "Liian aikaista", chance: "Seuraavaksi", chanceS: "hitin todennäköisyys", kinds: ["Haasteet", "Riidat", "Pilat", "Paljastukset", "Mokat", "Taito, voitot", "Reaktiot", "Kerrotut tarinat", "Vitsit, roastit", "Kohtaamiset", "Raha", "Muut"], takes: "Mistä tulee hitti", hitIs: "hitti = 3x normaali",
+    why: {history: "vahva striimaaja", size: "iso striimi", bigger: "tavallista isompi", stranger: "selvä kaikille", open: "avoin loppu", clash: "ei riitaa", star: "maailmantähti"}, proof: "Toimiiko tää?", top: "Sen parhaat valinnat", low: "Sen huonoimmat", tested: "Testattu", learned: "Oppinut", shortsS: "Shortsista", hits: "hittejä",
+    stayed: "Katsoi oikeasti", watched: "Katsottu", usual: "tavallinen", curve: "Ketkä katsoo vielä", left: "Missä porukka lähti", leftNone: "Ei huonoa kohtaa", more: "enemmän lähti kuin yleensä", quiet: "ei puhetta", wait: "Katselutiedot tulee 2–3 päivän päästä.", load: "Ladataan", back: "Takaisin", tubeS: "Katso YouTubessa"}};
+let T;
+const $ = s => document.querySelector(s), SHORT = {1: "Vault", 2: "Clips", 3: "Daily", 4: "Shorts"}, DAY = 86400;
+const kept = k => { try { return JSON.parse(localStorage.getItem(k)) } catch { return null } }, keep = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)) } catch {} };
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+const CLOUD = "https://raw.githubusercontent.com/lrwebsitesadmin/clip-stats/data/data.bin";  // the website copy: an encrypted file instead of this Mac's server (cloud.py)
+if (CLOUD && /^#k=[\w-]{43}$/.test(location.hash)) keep("k", location.hash.slice(3));
+let D = JSON.parse($("#data").textContent), lang = kept("lang") || (navigator.language.startsWith("fi") ? "fi" : "en"), off = false, picked = null, held = false, was = {}, lost = false, badKey = false, last = kept("seen");
+const spot = {};  // how far each page was scrolled
+{ const old = kept("stats"); if (old && old.t > (D.t || 0)) D = old; }
+
+const loc = () => lang === "fi" ? "fi-FI" : "en-GB";
+const date = (d, o = {day: "numeric", month: "short"}) => new Date(d).toLocaleDateString(loc(), o), fill = (s, ...v) => v.reduce((a, b) => a.replace("{}", b), s);
+const moment = t => (Date.now() / 1000 - t > 72000 ? date(t * 1000, {weekday: "short"}) + " " : "") + clock(t);
+const rest = ms => new Promise(f => { const go = () => { clearTimeout(t); document.removeEventListener("visibilitychange", go); f(); }, t = setTimeout(go, ms); document.addEventListener("visibilitychange", go); });  // a phone that comes back to the app doesn't wait for the rest of the minute
+const full = n => n.toLocaleString(loc());
+const few = n => { const [x, u] = Math.abs(n) >= 999500 ? [n / 1e6, "M"] : Math.abs(n) >= 1000 ? [n / 1e3, "K"] : [n, ""]; return x.toLocaleString(loc(), {maximumFractionDigits: !u || u === "K" && Math.abs(x) >= 100 ? 0 : u === "M" ? 2 : 1}) + u; };
+const plus = n => (n < 0 ? "−" : "+") + few(Math.abs(n));
+const clock = t => new Date(t * 1000).toLocaleTimeString("fi-FI", {hour: "2-digit", minute: "2-digit"}).replace(".", ":");
+const ago = t => { const s = Date.now() / 1000 - t, n = s < 3600 ? Math.floor(s / 60) + " min" : s < 2 * DAY ? Math.floor(s / 3600) + " h" : Math.floor(s / DAY) + (lang === "fi" ? " pv" : " d"); return s < 60 ? T.fresh : lang === "fi" ? `${n} ${T.ago}` : `${n} ${T.ago}`; };
+const live = (k, text) => `<em data-k="${k}">${text}</em>`;  // turns green for a moment when it changes
+const hour = n => n == null ? "–" : plus(n);
+
+function chart(i) {  // the last 14 days; a day YouTube hasn't reported stays empty
+  const by = Object.fromEntries(D.days.map(d => [d[0], i < 0 ? d[1].reduce((a, b) => a + b, 0) : d[1][i]])), days = [], end = new Date(D.days.at(-1)[0] + "T12:00");
+  for (let k = 13; k >= 0; k--) { const d = new Date(end); d.setDate(d.getDate() - k); days.push(d.toLocaleDateString("sv")); }
+  const top = Math.max(1, ...days.map(d => by[d] || 0)), on = days.includes(picked) ? picked : days[13];
+  const name = new Date(on + "T12:00").toLocaleDateString(loc(), {day: "numeric", month: "short"});
+  return `<h2>${T.days}<span>${on === days[13] ? T.today : name}: ${on in by ? full(by[on]) : T.none}</span></h2><div class="bars">` + days.map(d =>
+    `<button data-day="${d}"${d === on ? ' class="on"' : ""} aria-label="${d}: ${by[d] ?? T.none}"><i style="height:${d in by ? Math.max(3, by[d] / top * 100) : 0}%"></i><small>${+d.slice(8)}</small></button>`).join("") + "</div>" + (i < 0 ? week() : "");
+}
+function week() {  // seven whole days against the seven before, and the record
+  const G = D.days.slice(0, -1).map(d => [d[0], d[1].reduce((a, b) => a + b, 0)]), sum = L => L.reduce((a, d) => a + d[1], 0), now = sum(G.slice(-7)), old = sum(G.slice(-14, -7)), top = [...G, [D.days.at(-1)[0], D.today]].reduce((a, d) => d[1] > a[1] ? d : a);
+  return `<div style="margin-top:12px">` + line(T.days7, few(now) + (G.length > 13 && old ? ` <span class="${now < old ? "low" : "up"}">${now < old ? "−" : "+"}${pct(Math.abs(now / old - 1))}</span>` : "")) + line(T.record, `${few(top[1])} <span class="sub">${date(top[0] + "T12:00")}</span>`) + "</div>";
+}
+const shorts = (list, right) => list.map(x => `<a class="row" href="#s=${x.id}"><span><span class="cut">${esc(x.title || "…")}</span><small>${ago(x.t)}</small></span><span class="r">${right(x)}</span></a>`).join("");
+const line = (a, b) => `<div class="row"><span>${a}</span><b class="r">${b}</b></div>`;
+const goal = (name, n, of, say) => `<div class="goal"><div><span>${name}</span><span><b>${few(n)}</b> <span class="sub">/ ${few(of)}</span></span></div><i style="--w:${Math.min(100, n / of * 100)}%"></i>${say ? `<p class="more">${say}</p>` : ""}</div>`;
+const views = x => `<b>${few(x.views)}</b>` + (x.hour ? `<small class="up">${plus(x.hour)} / h</small>` : "");
+
+function prompt(c) {  // what the button puts into Claude: fresh numbers, the steps, and how to work
+  const say = x => `${SHORT[x.n]}: ${few(x.views)} views, +${few(x.today)} today, ${x.subs} subs (+${x.subsToday}), ${x.posted}/${x.cap} posted in 24 h`, en = [lang, lang = "en"][0];
+  const steps = D.todo.map((x, i) => `${i + 1}. ${x.do.en} (${x.who === "you" ? "me" : "you"})`).join("\n"), stop = D.issues.map(k => W.en[k]).join(", ");
+  const head = `Clipper Machine (~/clipper-machine on my Mac). Live numbers at ${clock(D.t)}:\nTotal: ${few(D.views)} views, +${few(D.today)} today, ${D.subs} subs (+${D.subsToday}), ${D.queue} clips ready.\n${D.tiktok ? `TikTok @${D.tiktok.name}: ${D.tiktok.fans} followers, ${D.tiktok.likes} likes, ${D.tiktok.posts.filter(x => x.t > Date.now() / 1000).length} scheduled.\n` : ""}`;
+  const text = c ? `${head}${say(c)}, ${few(c.v90)} engaged views in 90 days.\nNewest: ${c.new.slice(0, 5).map(x => `"${x.title}" ${few(x.views)}`).join("; ")}\nBest: ${c.top.slice(0, 3).map(x => `"${x.title}" ${few(x.views)}`).join("; ")}\n\nFocus only on ${c.name}. Tell me in 3 short lines what works and what doesn't, then do the one change that grows this channel fastest.`
+    : `${head}${D.ch.map(say).join("\n")}\n${stop ? `Problems: ${stop}\n` : ""}\nNext steps:\n${steps}\n\nDo every step you can do yourself now, best first. For the ones only I can do, give me the exact taps. Keep it short.`;
+  lang = en;
+  return text;
+}
+const claude = (c, name) => { const p = prompt(c); return `<a class="btn" data-prompt="${esc(p)}" href="${D.chat ? esc(D.chat) : `claude://code/new?q=${encodeURIComponent(p)}`}">${name}</a><p class="note" hidden>${T.copied}</p>`; };
+
+const hidden = c => c.shown && c.shown[1] > 4 && c.shown[0] < c.shown[1] / 2;  // YouTube shows fewer than half of the new Shorts
+function more() {  // what came while he was away, and the next round number
+  const n = [1, 2.5, 5].flatMap(a => [1e6, 1e7, 1e8].map(b => a * b)).sort((a, b) => a - b).find(x => x > D.views), days = D.pace && n ? (n - D.views) / D.pace.day : 0, v = last && D.t - last.t > 1800 ? D.views - last.views : 0;
+  return (v > 0 ? `<p class="more">${plus(v)} ${T.views}${D.subs > last.subs ? ` ${T.and} ${plus(D.subs - last.subs)} ${T.subsS}` : ""}${lang === "fi" ? `, ${moment(last.t)} jälkeen` : ` ${T.since} ${moment(last.t)}`}</p>` : "") + (days && days < 200 ? `<p class="more">${few(n)} ${T.views}: ${fill(T.eta, date(Date.now() + days * DAY * 1000)).replace(/^./, a => a.toLowerCase())}</p>` : "");
+}
+function all() {
+  const next = Math.min(...D.ch.map(c => c.next));
+  return D.issues.map(k => `<div class="warn">${T[k]}</div>`).join("") +
+    `<div class="big">${live("v", full(D.views))}</div><div class="sub">${T.views}</div><div class="now up">${live("t", "+" + full(D.today))} ${T.today}${D.pace ? `<span>${(D.pace.day / D.pace.normal).toLocaleString(loc(), {maximumFractionDigits: 1})}${T.normal}</span>` : ""}</div>` + more() +
+    `<div class="three"><div><span class="sub">${T.hour}</span><b>${live("h", hour(D.hour))}</b></div><div><span class="sub">${T.subs}</span><b>${live("s", full(D.subs))}</b><span class="up">${plus(D.subsToday)}</span></div><div><span class="sub">${T.likes}</span><b>${few(D.likes)}</b><span class="up">${plus(D.likesToday)}</span></div></div>` +
+    (D.deals ? `<h2>${T.money}</h2>` + go("#m", `${D.deals.waiting} ${T.toWrite}`, `<b class="r">$${full(earned())}</b>`, dealsN() + " " + T.dealsN.toLowerCase()) : "") +
+    `<h2>${T.channels}<span>${T.today}</span></h2>` + D.ch.map(c => `<a class="row" href="#${c.n}"><span><b>${SHORT[c.n]}</b><small>${few(c.views)} ${T.views}, ${full(c.subs)} ${T.subsS}</small>${hidden(c) ? `<small class="low">${fill(T.few, ...c.shown)}</small>` : ""}</span><b class="r up">${live("c" + c.n, plus(c.today))}</b><svg class="go" viewBox="0 0 8 14" fill="none" stroke="#8e8e93" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 1l6 6-6 6"/></svg></a>`).join("") +
+    (D.tiktok ? `<a class="row" href="#t"><span><b>TikTok</b><small>${full(D.tiktok.fans || 0)} ${T.fans}, ${D.tiktok.posts.filter(x => x.t > Date.now() / 1000).length} ${T.soon}</small></span><b class="r up">${plus(Math.max(0, D.tiktok.today))}</b><svg class="go" viewBox="0 0 8 14" fill="none" stroke="#8e8e93" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 1l6 6-6 6"/></svg></a>` : "") +
+    chart(-1) + (D.hot.length ? `<h2>${T.hot}<span>${T.hotS}</span></h2>` + shorts(D.hot, x => `<b class="up">${plus(x.hour)}</b><small>${SHORT[x.n]}</small>`) : "") +
+    `<h2>${T.steps}</h2>` + D.todo.map(x => `<div class="row"><span>${esc(x.do[lang])}</span><span class="r sub">${x.who === "you" ? T.you : T.machine}</span></div>`).join("") + claude(null, T.ask) +
+    `<h2>${T.machineT}<span>${D.busy ? T.making : T.running}</span></h2>` + line(T.ready, `${D.queue} <span class="sub">${(D.queue / D.ch.reduce((a, c) => a + c.cap, 0)).toLocaleString(loc(), {maximumFractionDigits: 1})} ${T.lasts}</span>`) + line(T.next, clock(next)) + line(T.posted, `${D.ch.reduce((a, c) => a + c.posted, 0)} / ${D.ch.reduce((a, c) => a + c.cap, 0)}`);
+}
+function one(c) {
+  return `<div class="big">${live("v" + c.n, full(c.views))}</div><div class="sub">${T.views}</div><div class="now up">${live("t" + c.n, "+" + full(c.today))} ${T.today}</div>` +
+    `<div class="three"><div><span class="sub">${T.hour}</span><b>${live("h" + c.n, hour(c.hour))}</b></div><div><span class="sub">${T.subs}</span><b>${live("s" + c.n, full(c.subs))}</b><span class="up">${plus(c.subsToday)}</span></div><div><span class="sub">${T.likes}</span><b>${live("l" + c.n, few(c.likes))}</b></div></div>` +
+    `<a class="btn b" href="${esc(c.url)}" target="_blank" rel="noopener">${T.tube}</a>` + chart(c.n - 1) + `<h2>${T.goals}</h2>` + goal(T.goalS, c.subs, 1000, c.subs < 1000 && c.subsDay > 0 ? fill(T.eta, date(Date.now() + (1000 - c.subs) / c.subsDay * DAY * 1000, {day: "numeric", month: "long"})) : "") + goal(T.goalV, c.v90, 2e7, c.week < 2e7 / 90 ? fill(T.need, few(2e7 / 90), few(c.week)) : "") +
+    `<h2>${T.machineT}</h2>` + line(T.posted, `${c.posted} / ${c.cap}`) + (c.shown && c.shown[1] ? line(T.shown, `<span class="${hidden(c) ? "low" : ""}">${c.shown[0]} / ${c.shown[1]}</span>`) : "") + line(T.next, clock(c.next)) + `<h2>${T.newest}</h2>` + shorts(c.new, views) + `<h2>${T.best}</h2>` + shorts(c.top, views) + claude(c, T.askCh);
+}
+const pct = x => (x * 100).toLocaleString(loc(), {maximumFractionDigits: 0}) + (lang === "fi" ? " %" : "%");
+function mind(b) {  // what the machine has learned
+  if (!b) return `<p class="sub">${T.load}</p>`;
+  const most = Math.max(...b.kinds.map(k => k[2]));
+  return `<h2>${T.chance}${b.next.some(x => x.hit) ? `<span>${T.chanceS}</span>` : ""}</h2>` + b.next.map(x => `<div class="row"><span><span class="cut">${esc(x.title)}</span>${x.hit ? `<small>${x.why.map(w => T.why[w]).join(", ")}</small>` : x.wow ? `<small>${T.wow} ${x.wow}/10${x.ask ? ", " + T.asks : ""}</small>` : ""}</span>${x.hit ? `<b class="r">${pct(x.hit)}</b>` : ""}</div>`).join("") +
+    ((b.recipe || []).length ? `<h2>${T.works}<span>${T.worksS}</span></h2>` + b.recipe.map(k => `<div class="kind"><span>${T.combo[k[0] ? k[1] ? 0 : 1 : k[1] ? 2 : 3]}</span><i style="--w:${k[3] / Math.max(.01, b.recipe[0][3]) * 100}%"></i><b>${pct(k[3])}</b></div>`).join("") : "") +
+    ((b.people || []).length ? `<h2>${T.streamers}<span>${T.streamersS}</span></h2>` + b.people.map(k => `<div class="kind"><span class="cut">${esc(k[0])}</span><i style="--w:${k[2] / b.people[0][2] * 100}%"></i><b>${few(k[2])}</b></div>`).join("") : "") +
+    ((b.tests || []).length ? `<h2>${T.tests}<span>${T.testsS}</span></h2>` + b.tests.map(k => line(T.testN[k[0]], `${k[1]} / ${k[2]}`)).join("") : "") +
+    `<h2>${T.takes}<span>${T.hitIs}</span></h2>` + b.kinds.map(k => `<div class="kind"><span>${T.kinds[k[0]]}</span><i style="--w:${k[2] / most * 100}%"></i><b>${pct(k[2])}</b></div>`).join("") +
+    `<h2>${T.proof}</h2>` + line(T.top, `${pct(b.best)} ${T.hits}`) + line(T.low, `${pct(b.worst)} ${T.hits}`) + line(T.tested, `${b.tested} ${T.shortsS}`) + line(T.learned, `${b.n} ${T.shortsS}`) + line(T.onStories, b.stories ? T.yes : T.early);
+}
+let xs = D.xs || {};
+function xray(id) {  // one Short: why it lived or died
+  const x = xs[id];
+  if (!x && CLOUD) return `<p class="sub">${T.macOnly}</p>`;
+  if (!x) { fetch("short/" + id).then(r => r.ok ? r.json() : Promise.reject()).then(d => { xs[id] = d; if (location.hash === "#s=" + id) draw(); }).catch(() => {}); return `<p class="sub">${T.load}</p>`; }
+  const r = x.xray, path = y => "M" + y.map((v, i) => `${(i / (r.usual.length - 1) * 320).toFixed(1)} ${(4 + 112 * (1 - Math.min(1, v))).toFixed(1)}`).join("L");
+  return `<h1>${esc(x.title)}</h1><div class="big">${full(x.views)}</div><div class="sub">${T.views}, ${ago(x.t)}, ${full(x.likes)} ${T.likes.toLowerCase()}</div>` + (r ?
+    `<div class="three two"><div><span class="sub">${T.stayed}</span><b class="${r.stay >= r.stayUsual ? "up" : "low"}">${pct(r.stay)}</b><span class="sub">${T.usual} ${pct(r.stayUsual)}</span></div><div><span class="sub">${T.watched}</span><b>${pct(r.watched / 100)}</b><span class="sub">${r.seconds.toLocaleString(loc())} s</span></div></div>` +
+    `<h2>${T.curve}<span>- - ${T.usual}</span></h2><svg class="curve" viewBox="0 0 320 120" role="img" aria-label="${T.curve}"><path d="${path(r.usual)}" stroke="#8e8e93" stroke-dasharray="4 4"/><path d="${path(r.curve)}" stroke="#fff" stroke-width="2.5"/>${r.worst.map(w => `<circle cx="${w.t / r.seconds * 320}" cy="${4 + 112 * (1 - Math.min(1, r.curve[Math.min(r.curve.length - 1, Math.round(w.t * 2))]))}" r="5" fill="#ff9f0a"/>`).join("")}</svg><div class="ends sub"><span>0 s</span><span>${Math.round(r.seconds)} s</span></div>` +
+    `<h2>${T.left}</h2>` + (r.worst.length ? r.worst.map(w => `<div class="row"><span>${w.say ? `“${esc(w.say)}”` : w.say === null ? `${w.t.toLocaleString(loc())} s` : T.quiet}<small>${w.t.toLocaleString(loc())} s, ${pct(w.more)} ${T.more}</small></span></div>`).join("") : `<p class="sub">${T.leftNone}</p>`) : `<p class="sub" style="margin-top:24px">${T.wait}</p>`) +
+    `<a class="btn b" href="https://www.youtube.com/shorts/${x.id}" target="_blank" rel="noopener">${T.tubeS}</a>`;
+}
+// ---- money: clips sold straight to streamers and podcasts (deals.py)
+const DEALS = ["sample", "on", "paid"], go = (href, a, b, small) => `<a class="row" href="${href}"><span><b class="cut">${a}</b><small>${small}</small></span>${b}<svg class="go" viewBox="0 0 8 14" fill="none" stroke="#8e8e93" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 1l6 6-6 6"/></svg></a>`;
+let taps = kept("taps") || {};
+const leads = () => [...D.deals.open, ...D.deals.new].map(x => taps[x.id] && taps[x.id].t > (x.t || 0) ? {...x, state: taps[x.id].state, t: taps[x.id].t, wait: true} : x).filter(x => x.state !== "off");
+const earned = () => leads().filter(x => x.state === "paid").length * D.deals.price, dealsN = () => leads().filter(x => x.state === "on" || x.state === "paid").length;
+const late4 = x => x.state === "sent" && Date.now() / 1000 - x.t > 4 * DAY;
+function money() {
+  const L = leads(), open = L.filter(x => x.state !== "new"), fresh = L.filter(x => x.state === "new"), views = x => `${few(x.views)} ${T.streamsV}`;
+  return `<div class="big">$${full(earned())}</div><div class="sub">${T.earned}</div><div class="three"><div><span class="sub">${T.foundN}</span><b>${D.deals.waiting}</b></div><div><span class="sub">${T.writtenN}</span><b>${open.length}</b></div><div><span class="sub">${T.dealsN}</span><b>${dealsN()}</b></div></div>` +
+    `<h2>${T.goalM}</h2>` + goal(T.perMonth, earned(), 5000) + `<p class="more">${T.how}</p>` +
+    (open.length ? `<h2>${T.yourDeals}</h2>` + open.map(x => go("#d=" + x.id, esc(x.name), DEALS.includes(x.state) ? `<b class="r">${x.ready}</b>` : "", late4(x) ? `<span class="low">${T.remind}</span>` : `${T.stateN[x.state]}, ${ago(x.t)}`)).join("") : "") +
+    (fresh.length ? `<h2>${T.writeTo}<span>${T.writeS}</span></h2>` + fresh.map(x => go("#d=" + x.id, esc(x.name), "", views(x) + (x.ready ? ", " + T.free1 : ""))).join("") : "");
+}
+function mail(x) {  // always English: that's who we write to
+  const v = (Math.floor(D.views / 1e5) / 10) + "M", hey = x.call && x.call.length < 16 && x.call !== x.name ? `Hey ${x.call},` : `Hey ${x.name.replace(/\s+/g, " ").trim()} team,`;
+  return x.state === "new" ? [`Shorts for ${x.name}`, `${hey}\n\nI turn long streams and podcasts into Shorts. My clip pages have passed ${v} views since the end of November.\n\n${x.ready ? "I cut one from one of your episodes, it's attached." : "I'd like to cut one from your latest video for free."} It's yours to post${x.ready ? " whatever you decide" : ", no strings attached"}. If you like it, 10 clips are $${D.deals.price}, no contract.\n\n${x.ready ? "Want more like it?" : "Want me to make it?"}`]
+    : [`Re: Shorts for ${x.name}`, `${hey}\n\n${x.ready ? "All good if you're busy. The clip I sent is yours to post either way.\n\nIf you'd like more like it, just say yes." : "All good if you're busy. The offer still stands: I'll cut a Short from your latest video for free, and you keep it either way.\n\nJust say yes and I'll send it over."}`];
+}
+function lead(x) {
+  const [s, m] = mail(x), b = (state, name, dim = true) => `<button class="btn${dim ? " b" : ""}" data-tap="${state}" data-who="${esc(x.id)}">${name}</button>`, first = x.state === "new" || x.state === "sent", deal = DEALS.includes(x.state);
+  return `<h1>${esc(x.name)}</h1><div class="sub">${x.wait ? T.sending : x.state === "new" ? T.stateN.new : `${T.stateN[x.state]}, ${ago(x.t)}`}</div><div class="three two"><div><span class="sub">${T.streamsV.replace(/^./, a => a.toUpperCase())}</span><b>${few(x.views)}</b></div><div><span class="sub">${x.shorts ? T.shortsV : T.noShorts}</span><b>${x.shorts ? few(x.shorts) : "–"}</b></div></div>` +
+    (deal ? `<h2>${T.order}</h2>` + line(T.readyC, `${x.wait ? 0 : x.ready} / ${x.wait ? x.state === "sample" ? 1 : 10 : x.ready + x.due}`) + `<p class="more">${T.where}</p>` : first ? `<p style="white-space:pre-line;margin-top:24px">${esc(m)}</p>` + (x.state === "new" && x.ready ? `<p class="more">${T.attach}</p>` : "") : "") +
+    (first ? x.mail ? `<a class="btn" data-tap="${x.state === "new" ? "sent" : "again"}" data-who="${esc(x.id)}" href="mailto:${encodeURIComponent(x.mail)}?subject=${encodeURIComponent(s)}&body=${encodeURIComponent(m)}">${x.state === "new" ? T.write : T.writeA}</a>` : `<a class="btn" href="${esc(x.page.replace(/\/(streams|videos)$/, "/about"))}" target="_blank" rel="noopener">${T.noMail}</a>` + b(x.state === "new" ? "sent" : "again", T.wrote) : "") +
+    (x.state !== "new" && !deal ? b("sample", T.wants) : "") + (x.state !== "new" && !["on", "paid"].includes(x.state) ? b("on", T.dealOn, first) : "") + (x.state === "on" ? b("paid", T.paidB, false) : "") + b("off", T.offB);
+}
+async function send(x) {  // to the Mac: straight when it's this one, else every tap it hasn't confirmed yet, sealed with our key, in a slot the Mac reads every few minutes
+  const all = Object.values(taps), note = y => ({who: y.who, state: y.state, t: y.t}), text = JSON.stringify(CLOUD ? all.map(note) : note(x));
+  for (const y of CLOUD ? all : [x]) y.sent = Date.now();
+  keep("taps", taps);
+  if (!CLOUD) return fetch("deal", {method: "POST", headers: {"X-Clip": "1"}, body: text});
+  const raw = Uint8Array.from(atob(kept("k").replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0)), iv = crypto.getRandomValues(new Uint8Array(12)), k = await crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["encrypt"]);
+  const box = new Uint8Array(await crypto.subtle.encrypt({name: "AES-GCM", iv}, k, new TextEncoder().encode(text))), name = [...new Uint8Array(await crypto.subtle.digest("SHA-256", new Uint8Array([...new TextEncoder().encode("deals"), ...raw])))].map(b => b.toString(16).padStart(2, "0")).join("").slice(0, 32);
+  return fetch("https://textdb.dev/api/data/clips-" + name, {method: "POST", headers: {"Content-Type": "text/plain"}, body: btoa(String.fromCharCode(...iv, ...box))});
+}
+function settle() {  // forget the taps the Mac has, send the others again every ten minutes
+  for (const [id, x] of Object.entries(taps)) if (((D.deals || {}).got || {})[id] >= x.t) { delete taps[id]; keep("taps", taps); } else if (Date.now() - (x.sent || 0) > 600000) send(x).catch(() => {});
+}
+function tik(k) {  // our TikTok
+  const seen = k.posts.reduce((a, x) => a + (x.views || 0), 0), soon = k.posts.filter(x => x.t > Date.now() / 1000), out = k.posts.filter(x => x.t <= Date.now() / 1000).reverse().slice(0, 10), n = v => v === null ? "–" : full(v);
+  const when = x => new Date(x.t * 1000).toLocaleString(loc(), {weekday: "short", day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit", hour12: false});
+  const rows = G => G.map(x => `<div class="row"><span><span class="cut">${esc(x.title)}</span><small>${when(x)}</small></span>${x.views ? `<b class="r">${few(x.views)}</b>` : ""}</div>`).join("");
+  return `<div class="big">${live("tf", n(k.fans))}</div><div class="sub">${T.fans}</div><div class="now up">+${full(Math.max(0, k.today))} ${T.today}</div>` +
+    `<div class="three"><div><span class="sub">${T.views[0].toUpperCase() + T.views.slice(1)}</span><b>${few(seen)}</b></div><div><span class="sub">${T.likes}</span><b>${live("tl", n(k.likes))}</b></div><div><span class="sub">${T.videos}</span><b>${live("tv", n(Math.max(k.videos || 0, k.posts.length - soon.length)))}</b></div></div>` +
+    `<a class="btn b" href="https://www.tiktok.com/@${esc(k.name)}" target="_blank" rel="noopener">${T.tiktok}</a>${k.checked ? `<p class="note">${T.checked} ${date(k.checked * 1000)}</p>` : ""}` +
+    (soon.length ? `<h2>${T.coming}</h2>` + rows(soon) : "") + (out.length ? `<h2>${T.out}</h2>` + rows(out) : "");
+}
+function state() {
+  const old = off || Date.now() / 1000 - D.t > (CLOUD ? 2400 : 1200);
+  $("#state").className = old ? "off" : "";
+  $("#state span").textContent = old && lost ? `${T.noNet} ${moment(D.t)}` : off ? `${T.asleep} ${moment(D.live || D.t)}` : clock(D.t);
+}
+function draw() {
+  T = W[lang];
+  if (!D.ch) { $("#page").innerHTML = `<p class="sub">${T.load}</p>`; if (CLOUD && (!kept("k") || badKey)) $("#page").innerHTML = `<p class="sub">${T.noKey}</p><input id="paste" placeholder="https://…" autocomplete="off" style="width:100%;box-sizing:border-box;margin-top:16px;padding:14px;font-size:17px;color:#fff;background:#1c1c1e;border:0;border-radius:10px">`; return; }
+  document.documentElement.lang = lang;
+  const at = location.hash.slice(1), c = D.ch.find(c => c.n === at), sid = (location.hash.match(/^#s=([\w-]{11})$/) || [])[1], did = (location.hash.match(/^#d=([\w-]+)$/) || [])[1], html = sid ? xray(sid) : did && D.deals && leads().some(x => x.id === did) ? lead(leads().find(x => x.id === did)) : at === "m" && D.deals ? money() : at === "b" ? mind(D.brain) : at === "t" && D.tiktok ? tik(D.tiktok) : c ? one(c) : all();
+  $("#name").innerHTML = sid || did ? `<button id="back">‹ ${T.back}</button>` : at === "m" ? T.money : at === "b" ? T.brain : at === "t" && D.tiktok ? "TikTok" : c ? SHORT[at] : "Clip Stats";
+  $("#lang").textContent = lang === "fi" ? "EN" : "FI";
+  $("#tabs").innerHTML = ["", 1, 2, 3, 4, ...(D.deals ? ["m"] : []), "b"].map(n => `<a href="#${n}"${!sid && (did ? "m" : c || "bmt".includes(at) ? at : "") == n ? ' aria-current="page"' : ""}>${n === "b" ? T.brain : n === "m" ? T.money : n ? SHORT[n] : T.all}</a>`).join("");
+  $("#page").innerHTML = html;
+  for (const e of document.querySelectorAll("[data-k]")) { const k = e.dataset.k, v = e.textContent; if (k in was && was[k] !== v) e.classList.add("new"); was[k] = v; }
+  state();
+}
+async function unseal(buf) {
+  const k = await crypto.subtle.importKey("raw", Uint8Array.from(atob(kept("k").replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0)), "AES-GCM", false, ["decrypt"]);
+  return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name: "AES-GCM", iv: buf.slice(0, 12)}, k, buf.slice(12))));
+}
+async function youtube(d) {  // views and subs straight from YouTube, so they move while the Mac is off
+  const ask = async (what, ids) => (await (await fetch(`https://www.googleapis.com/youtube/v3/${what}?part=statistics&id=${ids}&key=${d.yt.key}`)).json()).items || [];
+  const shown = d.ch.flatMap(c => [...c.new, ...c.top]), ids = [...new Set(shown.map(x => x.id))], pages = [];
+  for (let i = 0; i < ids.length; i += 50) pages.push(ids.slice(i, i + 50));
+  const [ch, ...sh] = await Promise.all([ask("channels", Object.values(d.yt.ids).join()), ...pages.map(p => ask("videos", p.join()))]), now = Object.fromEntries(sh.flat().map(x => [x.id, x.statistics]));
+  for (const c of d.ch) {
+    const s = (ch.find(x => x.id === d.yt.ids[c.n]) || {}).statistics;
+    if (s) { c.subsToday += s.subscriberCount - c.subs; c.subs = +s.subscriberCount; }
+    let more = 0; const seen = new Set();
+    for (const x of [...c.new, ...c.top]) { const n = now[x.id]; if (!n) continue; if (!seen.has(x.id)) more += Math.max(0, n.viewCount - x.views); seen.add(x.id); x.views = Math.max(x.views, +n.viewCount); x.likes = +n.likeCount || x.likes; }
+    c.views += more; c.today += more; d.views += more; d.today += more;
+  }
+  d.subs = d.ch.reduce((a, c) => a + c.subs, 0);
+}
+async function listenCloud() {  // the file every minute; an old one means the Mac is off
+  for (;;) {
+    if (document.hidden) await new Promise(f => document.addEventListener("visibilitychange", f, {once: true}));
+    try {
+      const r = await fetch(CLOUD + "?" + Math.floor(Date.now() / 60000), {cache: "no-store"});
+      if (!r.ok) throw 0;
+      const box = await r.arrayBuffer();
+      lost = false; badKey = true;
+      const d = await unseal(box);
+      badKey = false;
+      off = Date.now() / 1000 - d.t > 2400;
+      if (d.yt && off) await youtube(d).then(() => d.live = Date.now() / 1000).catch(() => {});
+      D = d; xs = d.xs || {}; keep("stats", D); settle();
+      while (held) await new Promise(f => setTimeout(f, 200));
+      draw();
+    } catch { lost = !badKey; off = !D.t || Date.now() / 1000 - D.t > 2400; draw(); }
+    await rest(60000);
+  }
+}
+async function listen() {  // the server answers the moment there is something new, or after 25 seconds
+  for (;;) {
+    if (document.hidden) await new Promise(f => document.addEventListener("visibilitychange", f, {once: true}));
+    const stop = new AbortController(), late = setTimeout(() => stop.abort(), 40000), away = () => stop.abort();
+    document.addEventListener("visibilitychange", away, {once: true});
+    try {
+      const r = await fetch("live?v=" + (off ? 0 : D.v), {signal: stop.signal, cache: "no-store"});
+      if (!r.ok) throw 0;
+      const d = await r.json(), back = off;
+      off = false;
+      if (d.ch && d.v !== D.v) { D = d; keep("stats", D); settle(); while (held) await new Promise(f => setTimeout(f, 200)); draw(); } else if (back) state();
+    } catch {
+      if (!document.hidden) { off = true; state(); await new Promise(f => setTimeout(f, 3000)); }
+    }
+    clearTimeout(late);
+    document.removeEventListener("visibilitychange", away);
+  }
+}
+document.addEventListener("input", e => { const k = e.target.id === "paste" && (e.target.value.match(/#k=([\w-]{43})/) || [])[1]; if (k) { keep("k", k); location.reload(); } });
+history.scrollRestoration = "manual";
+addEventListener("hashchange", e => { const from = new URL(e.oldURL).hash; spot[from] = scrollY; draw(); scrollTo(0, /^#[sd]=/.test(from) ? spot[location.hash] || 0 : 0); });  // back from a Short: to the same place in the list
+document.addEventListener("visibilitychange", () => {  // "since you last looked" counts from the moment the app was put away
+  if (!D.ch) return;
+  if (document.hidden) keep("seen", {t: D.t, views: D.views, subs: D.subs}); else { last = kept("seen"); draw(); }
+});
+for (const [e, v] of [["touchstart", true], ["touchend", false], ["touchcancel", false]]) addEventListener(e, () => v ? held = true : setTimeout(() => held = false, 400), {passive: true});
+document.addEventListener("click", e => {
+  const day = e.target.closest("[data-day]"), ask = e.target.closest("[data-prompt]");
+  if (day) { picked = day.dataset.day; draw(); }
+  if (ask) { navigator.clipboard?.writeText(ask.dataset.prompt).catch(() => {}); ask.nextElementSibling.hidden = false; }
+  const t = e.target.closest("[data-tap]");
+  if (t) {  // the email opens first; the page changes a moment later
+    taps[t.dataset.who] = {who: t.dataset.who, state: t.dataset.tap, t: Math.floor(Date.now() / 1000)};
+    send(taps[t.dataset.who]).catch(() => {});
+    setTimeout(() => { t.dataset.tap === "off" ? location.hash = "m" : draw(); }, t.href ? 1500 : 0);
+  }
+  if (e.target.id === "back") history.length > 1 ? history.back() : location.hash = "";
+  if (e.target.id === "lang") { lang = lang === "fi" ? "en" : "fi"; keep("lang", lang); was = {}; draw(); }
+});
+if (CLOUD && location.hash.startsWith("#k=") && !navigator.standalone && /iPhone|iPad/.test(navigator.userAgent) === false) history.replaceState(null, "", location.pathname);  // on the phone the address keeps the key until the icon is made
+draw();
+CLOUD ? listenCloud() : listen();
+setInterval(state, 10000);
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+</script>
+</body>
+</html>
